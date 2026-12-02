@@ -1,8 +1,8 @@
 // Simple shell cache. Bump VERSION whenever app files change so phones pick up the new build.
-const VERSION = 'sibp-shell-v1.3.174';
+const VERSION = 'sibp-shell-v1.3.175';
 // CDN cache survives app updates (its URLs are pinned to versions); bump only if the pinned versions change.
 const CDN_CACHE = 'sibp-cdn-v1';
-// v1.3.174 (Hale, speed): pictures from Supabase Storage kept on the phone. Each upload has its own file name, so a saved
+// v1.3.175 (Hale, speed): pictures from Supabase Storage kept on the phone. Each upload has its own file name, so a saved
 // copy never goes stale. Keyed without the signed token (it changes every few hours). Old / unused pictures are removed.
 const IMG_CACHE = 'sibp-img-v1';
 const IMG_MAX = 300;                                   // newest-used 300 pictures
@@ -56,7 +56,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   if (url.origin !== location.origin) {
     // Supabase (API, Auth, Storage, Edge Functions): NEVER cached — always live data.
-    // v1.3.174: Storage pictures → saved copy first (videos and partial requests go straight to the network)
+    // v1.3.175: Storage pictures → saved copy first (videos and partial requests go straight to the network)
     if (url.hostname.endsWith('.supabase.co') && /\/storage\/v1\/object\/(sign|public)\//.test(url.pathname)
       && !req.headers.has('range') && !/\.(mp4|webm|mov|m4v)$/i.test(url.pathname)) { e.respondWith(storageImage(req)); return; }
     if (url.hostname.endsWith('.supabase.co')) return;
@@ -83,7 +83,7 @@ self.addEventListener('fetch', e => {
   }));
 });
 
-// v1.3.174: the app asks for a clean-up once a day
+// v1.3.175: the app asks for a clean-up once a day
 self.addEventListener('message', e => { if (e.data === 'trim') e.waitUntil(trimImages().catch(() => {})); });
 
 // v1.3.26: phone notifications for new events / announcements (sent by Edge Function push-send).
