@@ -1,7 +1,40 @@
 // Simple shell cache. Bump VERSION whenever app files change so phones pick up the new build.
-const VERSION = 'sibp-shell-v1.3.172';
+const VERSION = 'sibp-shell-v1.3.173';
 // CDN cache survives app updates (its URLs are pinned to versions); bump only if the pinned versions change.
 const CDN_CACHE = 'sibp-cdn-v1';
+// v1.3.173 (Hale, speed): pictures from Supabase Storage kept on the phone. Each upload has its own file name, so a saved
+// copy never goes stale. Keyed without the signed token (it changes every few hours). Old / unused pictures are removed.
+const IMG_CACHE = 'sibp-img-v1';
+const IMG_MAX = 300;                                   // newest-used 300 pictures
+const IMG_AGE = 21 * 864e5, IMG_AGE_SHORT = 2 * 864e5; // unused for 21 days → removed; statuses / live photos after 2 days
+let imgPuts = 0;
+function imgKey(url) { const u = new URL(url); return u.origin + u.pathname.replace('/object/sign/', '/object/x/').replace('/object/public/', '/object/x/'); }
+function imgAge(key) { return /\/(status-images|live-photos)\//.test(key) ? IMG_AGE_SHORT : IMG_AGE; }
+async function stamp(res) { const h = new Headers(res.headers); h.set('x-sibp-at', String(Date.now())); return new Response(await res.blob(), { status: 200, headers: h }); }
+async function trimImages() {
+  const c = await caches.open(IMG_CACHE); const keys = await c.keys(); const now = Date.now(); const keep = [];
+  for (const k of keys) { const r = await c.match(k); const at = +(r && r.headers.get('x-sibp-at')) || 0; if (!r || now - at > imgAge(k.url)) await c.delete(k); else keep.push([at, k]); }
+  keep.sort((a, b) => b[0] - a[0]); for (const [, k] of keep.slice(IMG_MAX)) await c.delete(k);
+}
+async function storageImage(req) {
+  const c = await caches.open(IMG_CACHE); const key = imgKey(req.url);
+  const hit = await c.match(key);
+  if (hit) {
+    // touched again → mark as recently used (at most once a day), so pictures still in use are never removed
+    if (Date.now() - (+hit.headers.get('x-sibp-at') || 0) > 864e5) hit.clone().blob().then(b => { const h = new Headers(hit.headers); h.set('x-sibp-at', String(Date.now())); return c.put(key, new Response(b, { status: 200, headers: h })); }).catch(() => {});
+    return hit;
+  }
+  try {
+    const r = await fetch(new Request(req.url, { mode: 'cors', credentials: 'omit' })); // cors copy: real size on disk (no opaque padding)
+    const type = r.headers.get('content-type') || '', len = +r.headers.get('content-length') || 0;
+    if (r.ok && type.startsWith('image/') && len < 4e6) {
+      const saved = await stamp(r.clone()); c.put(key, saved.clone()).catch(() => {});
+      if (++imgPuts % 25 === 0) trimImages().catch(() => {});
+      return saved;
+    }
+    return r;
+  } catch { return fetch(req); }
+}
 // supabase-js 2.118.0 (same URL as js/api.js) and every module it imports — precached so the app can start offline.
 const CDN_FILES = ['@supabase/supabase-js@2.118.0', '@supabase/auth-js@2.118.0', '@supabase/functions-js@2.118.0', '@supabase/postgrest-js@2.118.0',
   '@supabase/realtime-js@2.118.0', '@supabase/storage-js@2.118.0', '@supabase/phoenix@0.4.5', 'iceberg-js@0.8.1', 'tslib@2.8.1', '@simplewebauthn/browser@13.1.0']
@@ -15,7 +48,7 @@ self.addEventListener('install', e => {
   ]).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== CDN_CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== CDN_CACHE && k !== IMG_CACHE).map(k => caches.delete(k)))).then(() => trimImages().catch(() => {})).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const req = e.request;
@@ -23,6 +56,9 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   if (url.origin !== location.origin) {
     // Supabase (API, Auth, Storage, Edge Functions): NEVER cached — always live data.
+    // v1.3.173: Storage pictures → saved copy first (videos and partial requests go straight to the network)
+    if (url.hostname.endsWith('.supabase.co') && /\/storage\/v1\/object\/(sign|public)\//.test(url.pathname)
+      && !req.headers.has('range') && !/\.(mp4|webm|mov|m4v)$/i.test(url.pathname)) { e.respondWith(storageImage(req)); return; }
     if (url.hostname.endsWith('.supabase.co')) return;
     // Pinned CDN files (supabase-js on jsDelivr, SheetJS): versioned URLs never change → cache-first, so the app also starts offline.
     if (url.hostname === 'cdn.jsdelivr.net' || url.hostname === 'cdn.sheetjs.com') {
@@ -46,6 +82,9 @@ self.addEventListener('fetch', e => {
     return hit || net;
   }));
 });
+
+// v1.3.173: the app asks for a clean-up once a day
+self.addEventListener('message', e => { if (e.data === 'trim') e.waitUntil(trimImages().catch(() => {})); });
 
 // v1.3.26: phone notifications for new events / announcements (sent by Edge Function push-send).
 self.addEventListener('push', e => {
