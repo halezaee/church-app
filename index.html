@@ -2394,6 +2394,12 @@ html[data-theme="dark"] .link-btn { color: #7FD0F2; }
 .rsvp-tab .rsvp-tab-n.fresh,.rsvp-tab:not(.on) .rsvp-tab-n.fresh{background:#E31E24;color:#fff;animation:tabPulse 1.6s ease-out infinite;}
 @keyframes tabPulse{0%{box-shadow:0 0 0 0 rgba(227,30,36,.55);}70%{box-shadow:0 0 0 10px rgba(227,30,36,0);}100%{box-shadow:0 0 0 0 rgba(227,30,36,0);}}
 @media (prefers-reduced-motion:reduce){.rsvp-tab-n.fresh{animation:none;}}
+/* v1.3.181 (Hale): Going / Maybe / Not going in one row — icon above word, tick in the corner */
+.rsvp-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0; }
+.rsvp-btns .btn.rsvp-btn { position: relative; margin: 0; width: auto; min-width: 0; min-height: calc(5.5rem * var(--s)); padding: 10px 4px; flex-direction: column; gap: 6px; font-size: calc(1.0625rem * var(--s)); line-height: 1.15; text-align: center; white-space: normal; border-radius: 18px; }
+.rsvp-btns .btn.rsvp-btn > span:not(.sel-tick) { overflow-wrap: anywhere; }
+.rsvp-btns .sel-tick { position: absolute; top: -8px; right: -6px; width: 28px; height: 28px; }
+.rsvp-btns .sel-tick .ic { width: 18px; height: 18px; }
 
 </style>
   <script type="module">
@@ -2498,14 +2504,12 @@ ${Xi}`,l=e.querySelector("[data-vs-share]"),c=e.querySelector("[data-vs-save]");
     <p class="tk-h">${u("ticket",{size:26})}<span>${n(t("tk.mine"))}</span></p>
     <button type="button" class="tk-qr" data-tk-big aria-label="${n(t("tk.big"))}"><span data-tk-qr class="tk-qr-box"></span></button>
     <p class="tk-name">${n(s?.name||"")}</p>
-    ${a.guests?`<p class="tk-sub">${n(t("tk.guests",{n:a.guests}))}</p>`:""}
     <p class="tk-code"><span class="muted">${n(t("tk.code"))}</span> <b>${n(Oi(a.ticket_code))}</b></p>
     ${i?`<p class="tk-ok">${u("checkCircle",{size:24})}<span>${n(t("tk.checkedIn"))} \xB7 ${n(ae(a.checked_in_at))}</span></p>`:`<p class="muted tk-show">${n(t("tk.show"))}</p>`}
   </div>`}function cd(e,a,s,i){let r=e.querySelector("[data-tk-qr]");r&&(od(rd(s.ticket_code)).then(o=>{r.innerHTML=o}).catch(()=>{r.innerHTML=`<b class="tk-code-big">${n(Oi(s.ticket_code))}</b>`}),e.querySelector("[data-tk-big]")?.addEventListener("click",()=>Cm(a,s,i)))}function Cm(e,a,s){let i=document.createElement("div");i.className="lightbox tk-big",i.setAttribute("role","dialog"),i.setAttribute("aria-modal","true"),i.innerHTML=`<div class="tk-big-in">
     <p class="tk-big-ev">${n(e.title)}</p>
     <div class="tk-big-qr" data-q></div>
     <p class="tk-big-name">${n(s?.name||"")}</p>
-    ${a.guests?`<p class="tk-sub">${n(t("tk.guests",{n:a.guests}))}</p>`:""}
     <p class="tk-big-code">${n(Oi(a.ticket_code))}</p>
     <button type="button" class="btn btn-primary" data-x>${u("x",{size:24})}<span>${n(t("tk.close"))}</span></button></div>`,document.body.appendChild(i),document.body.classList.add("lb-open");let r=null;try{navigator.wakeLock?.request("screen").then(l=>{r=l}).catch(()=>{})}catch{}let o=()=>{i.remove(),document.body.classList.remove("lb-open");try{r?.release()}catch{}window.removeEventListener("hashchange",o)};i.querySelector("[data-x]").addEventListener("click",o),window.addEventListener("hashchange",o),od(rd(a.ticket_code),10).then(l=>{i.querySelector("[data-q]").innerHTML=l}).catch(()=>{})}async function dd(e){let a=await oa(e.params.id);if(!a)return e.navigate("rsvp"),{html:""};if(!await _n(a.id))return k(t("tk.noScan"),"warn"),e.navigate("event/"+a.id),{html:""};let i=await An(a.id).catch(()=>({checked_in:0,taken:0}));return{title:t("tk.scanTitle"),html:`<section class="page scan-page">${G("#/event/"+a.id,t("common.back"))}
       <h1>${n(t("tk.scanTitle"))}</h1>
@@ -3015,7 +3019,7 @@ ${Xi}`,l=e.querySelector("[data-vs-share]"),c=e.querySelector("[data-vs-save]");
       <div class="rsvp-tabs home-tabs" role="tablist">${d("shalom","heart",t("fs.shalom"),l.length)}${d("ann","megaphone",t("ann.section"),i.n)}${d("news","calendar",t("gn.title"),h)}</div>
       <div id="hpanel-shalom" role="tabpanel" aria-labelledby="htab-shalom" data-hpanel="shalom" ${c==="shalom"?"":"hidden"}>${wu(l)}</div>
       <div id="hpanel-ann" role="tabpanel" aria-labelledby="htab-ann" data-hpanel="ann" ${c==="ann"?"":"hidden"}>${sg(e.user)}${i.html}</div>
-      <div id="hpanel-news" role="tabpanel" aria-labelledby="htab-news" data-hpanel="news" ${c==="news"?"":"hidden"}>${vg(r,e.user)}</div></section>`,mount(m){lg(m),ds(m,e),xd(m),$u(m,e),As(m,e),m.querySelectorAll("[data-htab]").forEach(p=>p.addEventListener("click",()=>{let g=p.dataset.htab;sessionStorage.setItem("sibp-home-tab",g),m.querySelectorAll("[data-htab]").forEach(f=>{let b=f.dataset.htab===g;f.classList.toggle("on",b),f.setAttribute("aria-selected",b)}),m.querySelectorAll("[data-hpanel]").forEach(f=>{f.hidden=f.dataset.hpanel!==g})}))}}}var gr="1.3.180";function xu(){let e=(new Date().getUTCHours()+8)%24;return e>=5&&e<7?"dawn":e<11&&e>=7?"morning":e>=11&&e<15?"noon":e>=15&&e<19?"sunset":"night"}function ig(){let e=new Date(Date.now()+288e5);return e.getUTCFullYear()===2026&&e.getUTCMonth()===11?" xmas":""}function rg(e){let a=r=>n(ee(r,{day:"numeric",month:"short"})),s=(r,o,l,c,d,h)=>`<li>${h?`<a class="nf-row" href="${h}">`:'<div class="nf-row">'}
+      <div id="hpanel-news" role="tabpanel" aria-labelledby="htab-news" data-hpanel="news" ${c==="news"?"":"hidden"}>${vg(r,e.user)}</div></section>`,mount(m){lg(m),ds(m,e),xd(m),$u(m,e),As(m,e),m.querySelectorAll("[data-htab]").forEach(p=>p.addEventListener("click",()=>{let g=p.dataset.htab;sessionStorage.setItem("sibp-home-tab",g),m.querySelectorAll("[data-htab]").forEach(f=>{let b=f.dataset.htab===g;f.classList.toggle("on",b),f.setAttribute("aria-selected",b)}),m.querySelectorAll("[data-hpanel]").forEach(f=>{f.hidden=f.dataset.hpanel!==g})}))}}}var gr="1.3.181";function xu(){let e=(new Date().getUTCHours()+8)%24;return e>=5&&e<7?"dawn":e<11&&e>=7?"morning":e>=11&&e<15?"noon":e>=15&&e<19?"sunset":"night"}function ig(){let e=new Date(Date.now()+288e5);return e.getUTCFullYear()===2026&&e.getUTCMonth()===11?" xmas":""}function rg(e){let a=r=>n(ee(r,{day:"numeric",month:"short"})),s=(r,o,l,c,d,h)=>`<li>${h?`<a class="nf-row" href="${h}">`:'<div class="nf-row">'}
     <span class="nf-ic ${o}">${u(r,{size:24})}</span>
     <span class="nf-body"><span class="nf-head">${n(l)}${d?` <span class="nf-when">\xB7 ${d}</span>`:""}</span><span class="nf-text">${c}</span></span>
     ${h?`${u("next",{size:22,cls:"chev"})}</a>`:"</div>"}</li>`,i=[];return e?.church&&i.push(s("church","nf-church",t("flash.church"),`<b>${n(e.church.name)}</b>${e.church.place?` - ${n(e.church.place)}`:""}`,a(e.church.at),`#/church/${n(e.church.id)}`)),e?.member&&i.push(s("userPlus","nf-member",t("flash.member"),`<b>${n(e.member.name)}</b>`,a(e.member.at),`#/member/${n(e.member.id)}`)),i.length?`<section class="card newsflash" aria-label="${n(t("flash.title"))}">
@@ -3110,7 +3114,7 @@ ${Xi}`,l=e.querySelector("[data-vs-share]"),c=e.querySelector("[data-vs-save]");
       <div class="rsvp-btns" data-rsvp>
         ${m("going","btn-going","checkCircle")}${m("maybe","btn-maybe","help")}${m("not_going","btn-notgoing","xCircle")}
       </div>
-      <div class="stepper-wrap" data-guests ${s&&s.status!=="not_going"&&!a.ticketed?"":"hidden"}>
+      ${l?"":`      <div class="stepper-wrap" data-guests ${s&&s.status!=="not_going"?"":"hidden"}>
         <p class="field-label" id="g-label">${n(t("rsvp.guests"))}</p>
         <div class="stepper" role="group" aria-labelledby="g-label">
           <button class="step-btn" data-step="-1" aria-label="${n(t("rsvp.less"))}">${u("minus",{size:28})}<span>${n(t("rsvp.less"))}</span></button>
@@ -3118,7 +3122,7 @@ ${Xi}`,l=e.querySelector("[data-vs-share]"),c=e.querySelector("[data-vs-save]");
           <button class="step-btn" data-step="1" aria-label="${n(t("rsvp.more"))}">${u("plus",{size:28})}<span>${n(t("rsvp.more"))}</span></button>
         </div>
         <p class="muted">${n(t("rsvp.guestsHelp"))}</p>
-      </div>
+      </div>`}
       ${l&&s?.status==="maybe"&&!o?`<p class="muted">${n(t("tk.maybeNote"))}</p>`:""}
       <div class="counts" aria-label="${n(t("rsvp.countsLabel"))}">
         <span>${u("checkCircle",{size:22})}${n(t("rsvp.going"))}: <b>${i.going}</b></span>
@@ -3313,7 +3317,7 @@ ${Xi}`,l=e.querySelector("[data-vs-share]"),c=e.querySelector("[data-vs-save]");
         <div class="segs segs-3">${qa("role","member",a.role,t("role.member"))}${qa("role","admin",a.role,t("role.admin"))}${qa("role","owner",a.role,t("role.owner"))}</div>
       </div>`:""}
 
-      <p class="center muted small-print">Portal SIB Sabah \xB7 ${n(t("profile.version"))} 1.3.180</p>
+      <p class="center muted small-print">Portal SIB Sabah \xB7 ${n(t("profile.version"))} 1.3.181</p>
     </section>`,mount(f){f.querySelectorAll("[data-role]").forEach(b=>b.addEventListener("click",async()=>{so(b.dataset.role),await e.render({keepScroll:!0}),k(t("demo.roleSet",{role:t("role."+b.dataset.role)}))})),f.querySelectorAll("[data-acct]").forEach(b=>b.addEventListener("click",async()=>{let v=await bo(b.dataset.acct);await e.render({keepScroll:!0}),v&&k(t("demo.accountSet",{name:v.name}))})),f.querySelector("[data-passkey]")?.addEventListener("click",async()=>{let b=await fn();b?.ok?k(t("done.passkeyOn")):b?.cancelled||k(t("err.passkey_failed"),"warn")}),f.querySelector("[data-reset]")?.addEventListener("click",async()=>{await F({title:t("demo.resetQ"),ok:t("demo.reset")})&&(await El(),k(t("demo.resetDone")),e.render())})}}}async function Ar(e){let a=e.user,s=await pi(),i=pe(),r=await Ae(a.church_id),o=r.find(f=>f.id===a.cellGroupId),l=await St(a),c=o?o.id:a.cell_group_confirmed_at?null:void 0,d=await al(),h=await Ss().catch(()=>"unsupported"),m=h==="on"?await Au().catch(()=>null):null,p=0,g=(f,b,v)=>`${p++?"</div></section>":""}<section class="acc" data-acc="${v}"><button type="button" class="acc-h" data-acc-h aria-expanded="false" aria-controls="acc-${v}">${u(f,{size:28})}<span>${n(t(b))}</span>${u("next",{size:24,cls:"acc-chev"})}</button><div class="acc-b" id="acc-${v}" hidden>`;return{title:t("profile.editTitle"),html:`<section class="page">${G("#/profile",t("common.backProfile"))}
       <h1>${n(t("profile.editTitle"))}</h1>
       ${d===null?"":`<p class="edit-left ${d?"":"is-zero"}" role="status">${u(d?"info":"clock",{size:24})}<span>${n(d?t("editLimit.left",{n:d}):t("err.edit_limit"))}</span></p>`}
