@@ -1,5 +1,5 @@
 // Simple shell cache. Bump VERSION whenever app files change so phones pick up the new build.
-const VERSION = 'sibp-shell-v1.3.209';
+const VERSION = 'sibp-shell-v1.3.210';
 // CDN cache survives app updates (its URLs are pinned to versions); bump only if the pinned versions change.
 const CDN_CACHE = 'sibp-cdn-v1';
 // v1.3.176 (Hale, speed): pictures from Supabase Storage kept on the phone. Each upload has its own file name, so a saved
@@ -43,7 +43,7 @@ const SHELL = ['./','./index.html','./manifest.webmanifest','./logo-sib.png','./
 
 self.addEventListener('install', e => {
   e.waitUntil(Promise.all([
-    caches.open(VERSION).then(c => c.addAll(SHELL)),
+    caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))), // v1.3.210: skip the phone's 10-min file cache so a new version never saves old files (iPhone got stuck)
     caches.open(CDN_CACHE).then(c => Promise.all(CDN_FILES.map(u => c.match(u).then(hit => hit || c.add(u))))).catch(() => {}), // best effort
   ]).then(() => self.skipWaiting()));
 });
@@ -78,7 +78,7 @@ self.addEventListener('fetch', e => {
   // stale-while-revalidate for shell files
   e.respondWith(caches.open(VERSION).then(async c => {
     const hit = await c.match(req);
-    const net = fetch(req).then(r => { if (r.ok) c.put(req, r.clone()); return r; }).catch(() => hit);
+    const net = fetch(req, { cache: 'no-cache' }).then(r => { if (r.ok) c.put(req, r.clone()); return r; }).catch(() => hit);
     return hit || net;
   }));
 });
