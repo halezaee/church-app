@@ -1,5 +1,5 @@
 // Simple shell cache. Bump VERSION whenever app files change so phones pick up the new build.
-const VERSION = 'sibp-shell-v1.3.204';
+const VERSION = 'sibp-shell-v1.3.205';
 // CDN cache survives app updates (its URLs are pinned to versions); bump only if the pinned versions change.
 const CDN_CACHE = 'sibp-cdn-v1';
 // v1.3.176 (Hale, speed): pictures from Supabase Storage kept on the phone. Each upload has its own file name, so a saved
@@ -37,7 +37,7 @@ async function storageImage(req) {
 }
 // supabase-js 2.118.0 (same URL as js/api.js) and every module it imports — precached so the app can start offline.
 const CDN_FILES = ['@supabase/supabase-js@2.118.0', '@supabase/auth-js@2.118.0', '@supabase/functions-js@2.118.0', '@supabase/postgrest-js@2.118.0',
-  '@supabase/realtime-js@2.118.0', '@supabase/storage-js@2.118.0', '@supabase/phoenix@0.4.5', 'iceberg-js@0.8.1', 'tslib@2.8.1', '@simplewebauthn/browser@13.1.0', 'qrcode-generator@1.4.4']
+  '@supabase/realtime-js@2.118.0', '@supabase/storage-js@2.118.0', '@supabase/phoenix@0.4.5', 'iceberg-js@0.8.1', 'tslib@2.8.1', '@simplewebauthn/browser@13.1.0', 'qrcode-generator@1.4.4', 'jsqr@1.4.0'] // v1.3.205: jsQR = iPhone ticket scanner
   .map(p => `https://cdn.jsdelivr.net/npm/${p}/+esm`);
 const SHELL = ['./','./index.html','./manifest.webmanifest','./logo-sib.png','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./apple-touch-icon.png','./avatar-bible.png','./avatar-candle.png','./avatar-church.png','./avatar-cross.png','./avatar-dove.png','./avatar-fish.png','./avatar-gong.png','./avatar-hands-cross.png','./avatar-hornbill.png','./avatar-kinabalu.png','./avatar-praying-hands.png','./avatar-rafflesia.png','./inl-00642457f5.jpg','./inl-2aff89396d.jpg','./inl-650b6f5d6e.jpg','./inl-77c3124ae4.jpg','./inl-9b48c066c6.jpg','./inl-b8036f795a.jpg','./inl-d5ac7572d3.jpg'];
 
