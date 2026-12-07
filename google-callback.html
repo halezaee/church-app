@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#2B2F7A">
+  <title>Portal SIB Sabah</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #F4F5FB; color: #1B1F4A; font: 600 18px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    main { min-height: 100%; display: grid; place-items: center; text-align: center; padding: 24px; box-sizing: border-box; }
+    .spin { width: 44px; height: 44px; margin: 0 auto 18px; border: 4px solid #D5D8EE; border-top-color: #1A73E8; border-radius: 50%; animation: s 1s linear infinite; }
+    @keyframes s { to { transform: rotate(360deg); } }
+    a { display: inline-block; margin-top: 18px; padding: 14px 22px; border-radius: 14px; background: #2B2F7A; color: #fff; text-decoration: none; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+<!-- v1.3.249 full-page "Teruskan dengan Google": Google sends the member back here with #id_token=…&state=… .
+     This page checks state + nonce against what the app saved (localStorage sibp-g-pend), keeps the token for a few
+     minutes (sibp-g-return) and goes straight back to the screen that started it. No outside files, nothing sent anywhere. -->
+<main>
+  <div>
+    <div class="spin" id="spin" aria-hidden="true"></div>
+    <p id="msg" role="status">Sedang kembali ke aplikasi…<br><small>Returning to the app…</small></p>
+    <a id="back" href="./" hidden>Kembali ke Portal SIB · Back to the app</a>
+  </div>
+</main>
+<script>
+(function () {
+  var PEND = 'sibp-g-pend', RET = 'sibp-g-return', TTL = 10 * 60e3;
+  var app = new URL('./', location.href).href;
+  function go(hash) { location.replace(app + (hash || '')); }
+  function fail() {
+    document.getElementById('spin').hidden = true;
+    document.getElementById('msg').innerHTML = 'Log masuk Google tidak selesai.<br><small>Google sign-in didn\u2019t finish.</small>';
+    document.getElementById('back').hidden = false;
+  }
+  function claims(jwt) {
+    try {
+      var b = jwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      while (b.length % 4) b += '=';
+      return JSON.parse(decodeURIComponent(Array.prototype.map.call(atob(b), function (c) { return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2); }).join('')));
+    } catch (e) { return null; }
+  }
+  try {
+    var f = new URLSearchParams((location.hash || '').replace(/^#/, '') || location.search.replace(/^\?/, ''));
+    history.replaceState(null, '', location.pathname); // the token never stays in the address bar / history
+    var p = null; try { p = JSON.parse(localStorage.getItem(PEND) || 'null'); } catch (e) { p = null; }
+    // no trip started here (old tab, Back button, other browser) → just open the app
+    if (!p || !p.state || !(Date.now() - p.at < TTL)) { localStorage.removeItem(PEND); return go(''); }
+    if (f.get('state') !== p.state) { localStorage.removeItem(PEND); return fail(); }
+    localStorage.removeItem(PEND); // one use
+    var tok = f.get('id_token'), err = f.get('error');
+    var rec = { flow: p.flow, at: Date.now(), ss: p.ss || {} };
+    if (tok) {
+      var c = claims(tok);
+      // the server (google-auth) checks the signature, aud, iss, exp; here: this token answers OUR request
+      if (!c || c.nonce !== p.nonce || (p.aud && c.aud !== p.aud)) { rec.err = 'bad_nonce'; }
+      else rec.cred = tok;
+    } else rec.err = err || 'no_token';
+    localStorage.setItem(RET, JSON.stringify(rec));
+    go(p.flow);
+  } catch (e) { fail(); }
+})();
+</script>
+</body>
+</html>

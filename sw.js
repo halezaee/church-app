@@ -1,5 +1,5 @@
 // Simple shell cache. Bump VERSION whenever app files change so phones pick up the new build.
-const VERSION = 'sibp-shell-v1.3.248';
+const VERSION = 'sibp-shell-v1.3.249';
 // CDN cache survives app updates (its URLs are pinned to versions); bump only if the pinned versions change.
 const CDN_CACHE = 'sibp-cdn-v1';
 // v1.3.176 (Hale, speed): pictures from Supabase Storage kept on the phone. Each upload has its own file name, so a saved
