@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ms">
 <head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex">
@@ -45,7 +46,7 @@
     } catch (e) { return null; }
   }
   try {
-    var f = new URLSearchParams((location.hash || '').replace(/^#/, '') || location.search.replace(/^\?/, ''));
+    var f = new URLSearchParams((location.hash || '').replace(/^#/, '')); // v1.3.269: Google answers in the # part only
     history.replaceState(null, '', location.pathname); // the token never stays in the address bar / history
     var p = null; try { p = JSON.parse(localStorage.getItem(PEND) || 'null'); } catch (e) { p = null; }
     // no trip started here (old tab, Back button, other browser) → just open the app

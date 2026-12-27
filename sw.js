@@ -1,5 +1,5 @@
 // Simple shell cache. Bump VERSION whenever app files change so phones pick up the new build.
-const VERSION = 'sibp-shell-v1.3.268';
+const VERSION = 'sibp-shell-v1.3.270';
 // CDN cache survives app updates (its URLs are pinned to versions); bump only if the pinned versions change.
 const CDN_CACHE = 'sibp-cdn-v1';
 // v1.3.176 (Hale, speed): pictures from Supabase Storage kept on the phone. Each upload has its own file name, so a saved
@@ -84,7 +84,10 @@ self.addEventListener('fetch', e => {
 });
 
 // v1.3.176: the app asks for a clean-up once a day
-self.addEventListener('message', e => { if (e.data === 'trim') e.waitUntil(trimImages().catch(() => {})); });
+self.addEventListener('message', e => {
+  if (e.data === 'trim') e.waitUntil(trimImages().catch(() => {}));
+  if (e.data === 'clear-images') e.waitUntil(caches.delete(IMG_CACHE).catch(() => {})); // v1.3.269: sign-out removes saved photos
+});
 
 // v1.3.26: phone notifications for new events / announcements (sent by Edge Function push-send).
 self.addEventListener('push', e => {
@@ -95,7 +98,9 @@ self.addEventListener('push', e => {
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  const target = new URL('./' + (e.notification.data?.url || ''), self.registration.scope).href;
+  // v1.3.269 (security): only open pages inside the app (a link like //other.site falls back to the app's start page)
+  const scope = self.registration.scope, raw = String(e.notification.data?.url || '');
+  let target = scope; try { const u = new URL(raw.startsWith('#') ? raw : './' + raw.replace(/^\/+/, ''), scope).href; if (u.startsWith(scope)) target = u; } catch {}
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
     for (const c of list) { if ('focus' in c) { c.navigate(target).catch(() => {}); return c.focus(); } }
     return self.clients.openWindow(target);
